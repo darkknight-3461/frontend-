@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 12%;
+    --border: 220 16% 88%;
+    --input: 213 43% 96%;
+    --muted: 210 28% 96%;
+    --muted-foreground: 215 12% 42%;
+    --ring: 350 85% 42%;
+    --sidebar: 210 25% 98%;
+
+    /* Light mode equivalents */
+    --crimson:        #C8102E;
+    --crimson-dim:    #8B0000;
+    --crimson-glow:   rgba(200, 16, 46, 0.15);
+
+    --jet:            #F9FAFB;
+    --ash:            #FFFFFF;
+    --slate:          #F3F4F6;
+    --zinc:           #E5E7EB;
+    --mist:           #9CA3AF;
+
+    --chalk:          #111827;
+    --cloud:          #4B5563;
+    --smoke:          #6B7280;
+
+    --success:        #22C55E;
+    --warning:        #F59E0B;
+    --error:          #EF4444;
+
+    --radius:         8px;
+    --radius-lg:      12px;
+    --radius-xl:      16px;
+  }
+
+  .dark {
+    --background: 0 0% 3%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 350 85% 42%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 16%;
+    --muted-foreground: 0 0% 42%;
+    --accent: 350 85% 42%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 72% 51%;
+    --border: 0 0% 17%;
+    --input: 0 0% 12%;
+    --ring: 350 85% 42%;
+
+    /* Dark mode originals */
+    --crimson:        #C8102E;
+    --crimson-dim:    #8B0000;
+    --crimson-glow:   rgba(200, 16, 46, 0.15);
+
+    --jet:            #080808;
+    --ash:            #141414;
+    --slate:          #1E1E1E;
+    --zinc:           #2A2A2A;
+    --mist:           #6B6B6B;
+
+    --chalk:          #F5F5F5;
+    --cloud:          #B0B0B0;
+    --smoke:          #707070;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: "DM Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+
+  code,
+  pre {
+    font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+@layer utilities {
+  .bg-grid {
+    background-image:
+      radial-gradient(circle at 15% 15%, rgba(200, 16, 46, 0.08), transparent 30%),
+      radial-gradient(circle at 85% 0%, rgba(200, 16, 46, 0.08), transparent 20%);
+  }
+}
