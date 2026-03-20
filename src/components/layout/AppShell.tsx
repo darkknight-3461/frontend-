@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { useAuthStore } from "../../stores/authStore";
 import { useAppStore } from "../../stores/appStore";
 import { AppBootSplash } from "./AppBootSplash";
@@ -9,6 +9,8 @@ export function AppShell() {
   const { setAppReady } = useAppStore();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [booting, setBooting] = useState(true);
+  const location = useLocation();
+  const isAgentBuilderRoute = location.pathname.startsWith("/agent-builder");
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -18,6 +20,10 @@ export function AppShell() {
 
   if (booting) {
     return <AppBootSplash onComplete={() => setBooting(false)} />;
+  }
+
+  if (isAgentBuilderRoute) {
+    return <Outlet />;
   }
 
   return (

@@ -3,6 +3,7 @@ import { useAuthStore } from "./stores/authStore";
 import { LoginPage } from "./pages/LoginPage";
 import { SignupPage } from "./pages/SignupPage";
 import { ChatPage } from "./pages/ChatPage";
+import { AgentBuilderPage } from "./pages/AgentBuilderPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { PendingApprovalPage } from "./pages/PendingApprovalPage";
@@ -61,6 +62,7 @@ const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <ChatPage /> },
+      { path: "agent-builder/*", element: <AgentBuilderPage /> },
       { path: "c/:conversationId", element: <ChatPage /> },
     ],
   },
