@@ -1,13 +1,35 @@
 import { useChatStore } from "../../stores/chatStore";
 import { ChevronDown, ChevronRight, CheckCircle2, Circle, PlayCircle, XCircle } from "lucide-react";
+import { useFakeGeneration } from "../../hooks/useFakeGeneration";
 
 export function ProcessDropdown() {
   const liveTask = useChatStore(s => s.liveTask);
   const setProcessDropdownOpen = useChatStore(s => s.setProcessDropdownOpen);
+  // Hooks must be called unconditionally; keep order stable even while liveTask is null.
+  const animatedReasoning = useFakeGeneration(liveTask?.reasoning_tokens ?? "", {
+    enabled: !!liveTask,
+  });
 
   if (!liveTask) return null;
 
-  const { status, process_dropdown_open, selected_mcps, todos, reasoning_tokens } = liveTask;
+  const { status, process_dropdown_open, selected_mcps, todos, reasoning_tokens, processEvents } = liveTask;
+
+  const getTodoTitle = (todoId: string | undefined) => {
+    if (!todoId) return "";
+    return todos.find((t) => t.id === todoId)?.title ?? todoId;
+  };
+
+  const planningMessage = (() => {
+    const planningEvent = [...processEvents].reverse().find((e) => e.type === "planning_started");
+    const payload = planningEvent?.payload as any;
+    return typeof payload?.message === "string" ? payload.message : null;
+  })();
+
+  const routingRationale = (() => {
+    const routingEvent = [...processEvents].reverse().find((e) => e.type === "routing");
+    const payload = routingEvent?.payload as any;
+    return typeof payload?.rationale === "string" ? payload.rationale : null;
+  })();
 
   const getStatusIcon = (todoStatus: string) => {
     switch (todoStatus) {
@@ -36,12 +58,151 @@ export function ProcessDropdown() {
 
       {process_dropdown_open && (
         <div className="p-4 space-y-4">
+          <div className="border border-zinc bg-slate/50 p-3 rounded-lg">
+            <h4 className="text-xs uppercase font-semibold text-mist mb-3 flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-crimson animate-pulse" />
+              Stream trace
+            </h4>
+            <div className="space-y-2 text-sm font-mono">
+              {processEvents.length === 0 ? (
+                <div className="text-smoke">Waiting for events...</div>
+              ) : (
+                processEvents.map((ev) => {
+                  const payload = ev.payload as any;
+                  switch (ev.type) {
+                    case "planning_started":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-crimson font-semibold">•</span>
+                          <span>{planningMessage ?? "Analysing your query..."}</span>
+                        </div>
+                      );
+                    case "routing":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-crimson font-semibold">→</span>
+                          <span>
+                            Routing to{" "}
+                            <span className="text-chalk">
+                              {(payload?.selected_mcps ?? selected_mcps).join(", ").toUpperCase()}
+                            </span>
+                            {typeof payload?.rationale === "string" ? (
+                              <span className="block mt-1 text-sm text-smoke whitespace-pre-wrap">
+                                {payload.rationale}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    case "plan_created":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-crimson font-semibold">✓</span>
+                          <span>
+                            Plan created{" "}
+                            <span className="text-smoke">
+                              ({typeof payload?.todos?.length === "number" ? payload.todos.length : todos.length} todos)
+                            </span>
+                          </span>
+                        </div>
+                      );
+                    case "todo_started":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-warning font-semibold">◌</span>
+                          <span>{getTodoTitle(payload?.id)} started</span>
+                        </div>
+                      );
+                    case "todo_completed":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-success font-semibold">✓</span>
+                          <span>
+                            {getTodoTitle(payload?.id)} completed
+                            {typeof payload?.result_preview === "string" ? (
+                              <span className="block mt-1 text-sm text-smoke whitespace-pre-wrap">
+                                {payload.result_preview}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    case "todo_failed":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-error font-semibold">✗</span>
+                          <span>
+                            {getTodoTitle(payload?.id)} failed
+                            {typeof payload?.error === "string" ? (
+                              <span className="block mt-1 text-sm text-smoke whitespace-pre-wrap">
+                                {payload.error}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    case "todo_skipped":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-smoke font-semibold">—</span>
+                          <span>
+                            {getTodoTitle(payload?.id)} skipped
+                            {typeof payload?.skip_reason === "string" ? (
+                              <span className="block mt-1 text-sm text-smoke whitespace-pre-wrap">
+                                {payload.skip_reason}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    case "reasoning":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-crimson font-semibold">…</span>
+                          <span>Reasoning generated</span>
+                        </div>
+                      );
+                    case "done":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-success font-semibold">✓</span>
+                          <span>Done</span>
+                        </div>
+                      );
+                    case "error":
+                      return (
+                        <div key={ev.seq} className="flex gap-2 items-start text-cloud">
+                          <span className="text-xs text-error font-semibold">!</span>
+                          <span>
+                            Error
+                            {typeof payload?.detail === "string" ? (
+                              <span className="block mt-1 text-sm text-smoke whitespace-pre-wrap">
+                                {payload.detail}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    default:
+                      return null;
+                  }
+                })
+              )}
+            </div>
+          </div>
           
           {/* Routing Decision */}
           {selected_mcps.length > 0 && (
             <div className="font-mono text-sm">
               <span className="text-cloud">Routing rationale: </span>
-              <span className="text-chalk mt-1">Using agents [{selected_mcps.join(", ").toUpperCase()}] for query processing.</span>
+              <span className="text-chalk mt-1">
+                Using agents [{selected_mcps.join(", ").toUpperCase()}] for query processing.
+                {routingRationale ? (
+                  <span className="block mt-2 text-sm text-smoke whitespace-pre-wrap">
+                    {routingRationale}
+                  </span>
+                ) : null}
+              </span>
             </div>
           )}
 
@@ -78,7 +239,7 @@ export function ProcessDropdown() {
           {reasoning_tokens && (
              <div className="text-sm border-l-2 border-crimson/50 pl-3 py-1 mt-4">
                 <span className="text-cloud text-xs uppercase font-semibold block mb-1">Reasoning</span>
-                <span className="text-mist font-body leading-relaxed">{reasoning_tokens}</span>
+                <span className="text-mist font-body leading-relaxed">{animatedReasoning}</span>
              </div>
           )}
         </div>

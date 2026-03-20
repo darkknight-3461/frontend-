@@ -82,6 +82,8 @@ export interface ConversationSummary {
 }
 
 // ── SSE Events ────────────────────────────────────────────────────────────────
+// The server sometimes emits event names as plain lower_snake strings (e.g. "planning_started")
+// and sometimes as enum-style names like "SSEEventType.PLANNING_STARTED". Accept both.
 export type SSEEventType =
   | "planning_started"
   | "routing"
@@ -93,7 +95,19 @@ export type SSEEventType =
   | "reasoning"
   | "final_response"
   | "done"
-  | "error";
+  | "error"
+  // enum-style variants emitted by the server
+  | "SSEEventType.PLANNING_STARTED"
+  | "SSEEventType.ROUTING"
+  | "SSEEventType.PLAN_CREATED"
+  | "SSEEventType.TODO_STARTED"
+  | "SSEEventType.TODO_COMPLETED"
+  | "SSEEventType.TODO_FAILED"
+  | "SSEEventType.TODO_SKIPPED"
+  | "SSEEventType.REASONING"
+  | "SSEEventType.FINAL_RESPONSE"
+  | "SSEEventType.DONE"
+  | "SSEEventType.ERROR";
 
 export interface RoutingEventData {
   decision: "direct" | "tools";
@@ -122,9 +136,17 @@ export interface DoneEventData {
   conversation_id: string;
 }
 
+export interface ProcessEventEntry {
+  seq: number;
+  type: SSEEventType;
+  payload?: unknown;
+}
+
 // ── Live Task State ─────────────────────────
 export interface LiveTaskState {
   task_id: string;
+  user_query: string;
+  processEvents: ProcessEventEntry[];
   status: "idle" | "thinking" | "routing" | "planning" | "executing" | "synthesizing" | "done" | "error";
   process_dropdown_open: boolean;
   selected_mcps: string[];

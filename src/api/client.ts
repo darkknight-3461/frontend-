@@ -4,7 +4,12 @@ import { useAuthStore } from "../stores/authStore";
 
 export const apiClient = axios.create({
   baseURL: config.apiBaseUrl,
-  headers: { "Content-Type": "application/json" },
+  // Do not set a global Content-Type header here. Setting
+  // "Content-Type" globally can force a CORS preflight (OPTIONS)
+  // for simple GET requests on some browsers/servers. Let
+  // axios set the appropriate header per-request when a body
+  // is present (e.g. POST/PUT), or set it explicitly on calls
+  // that need it.
 });
 
 // Attach access token to every request

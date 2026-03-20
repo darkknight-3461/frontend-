@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Conversation, Message, LiveTaskState, TodoItem } from "../types";
+import type { Conversation, Message, LiveTaskState, ProcessEventEntry, TodoItem } from "../types";
 
 interface ChatState {
   activeConversationId: string | null;
@@ -9,7 +9,7 @@ interface ChatState {
   setActiveConversation: (id: string | null) => void;
   addConversation: (conversation: Conversation) => void;
   appendMessage: (conversationId: string, message: Message) => void;
-  startLiveTask: (taskId: string) => void;
+  startLiveTask: (taskId: string, userQuery: string) => void;
   setLiveTaskStatus: (status: LiveTaskState["status"]) => void;
   setProcessDropdownOpen: (open: boolean) => void;
   updateLiveTaskRoutingDecision: (selectedMcps: string[]) => void;
@@ -17,6 +17,7 @@ interface ChatState {
   updateLiveTodoStatus: (todoId: string, status: TodoItem["status"], result_preview?: string) => void;
   appendReasoningToken: (token: string) => void;
   appendAnswerToken: (token: string) => void;
+  addProcessEvent: (entry: ProcessEventEntry) => void;
   finalizeLiveTask: (finalMessage: Message, conversationId: string) => void;
   clearLiveTask: () => void;
 }
@@ -40,10 +41,12 @@ export const useChatStore = create<ChatState>((set) => ({
       ),
     })),
 
-  startLiveTask: (taskId) =>
+  startLiveTask: (taskId, userQuery) =>
     set({
       liveTask: {
         task_id: taskId,
+        user_query: userQuery,
+        processEvents: [],
         status: "thinking",
         process_dropdown_open: true,
         selected_mcps: [],
@@ -102,6 +105,11 @@ export const useChatStore = create<ChatState>((set) => ({
       liveTask: s.liveTask
         ? { ...s.liveTask, answer_tokens: s.liveTask.answer_tokens + token, status: "synthesizing" }
         : null,
+    })),
+
+  addProcessEvent: (entry) =>
+    set((s) => ({
+      liveTask: s.liveTask ? { ...s.liveTask, processEvents: [...s.liveTask.processEvents, entry] } : null,
     })),
 
   finalizeLiveTask: (finalMessage, conversationId) =>

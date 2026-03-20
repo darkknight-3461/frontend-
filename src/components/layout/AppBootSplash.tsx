@@ -59,7 +59,7 @@ export function AppBootSplash({ onComplete }: { onComplete: () => void }) {
       className={`fixed inset-0 z-[9999] flex items-center justify-center bg-black transition-opacity duration-500`}
     >
       <div
-        className={`relative flex items-center gap-4 font-logo text-6xl font-normal text-crimson ${
+        className={`relative flex items-center gap-4 mt-6 text-5xl sm:text-6xl font-display font-extrabold text-white leading-tight ${
           accelerateOut ? "accelerate-out" : ""
         }`}
       >

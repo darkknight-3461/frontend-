@@ -38,7 +38,7 @@ export function useChat() {
       });
 
       // Prepare empty live task container and subscribe to SSE
-      store.startLiveTask(data.task_id);
+      store.startLiveTask(data.task_id, content);
       sse.subscribe(data.task_id);
 
     } catch (error) {

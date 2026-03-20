@@ -57,7 +57,9 @@ export function LoginPage() {
       <div className="flex flex-1 flex-col justify-center px-8 sm:px-16 lg:px-24 bg-ash border-l border-zinc">
         <div className="w-full max-w-sm mx-auto">
           <div className="mb-10 text-center lg:text-left">
-            <h2 className="text-4xl font-logo text-crimson mb-2">Kinetic<span className="text-white">AI</span></h2>
+            <h2 className="mt-6 text-5xl sm:text-6xl font-display font-extrabold text-chalk dark:text-white leading-tight">
+              Kinetic<span className="text-crimson">AI</span>
+            </h2>
             <p className="text-cloud font-body">Sign in to your account</p>
           </div>
 

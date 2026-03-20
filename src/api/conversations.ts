@@ -8,6 +8,8 @@ export const getConversations = async (): Promise<ConversationSummary[]> => {
 };
 
 export const getConversation = async (id: string): Promise<Conversation> => {
-  const { data } = await apiClient.get<Conversation>(`/chat/${id}`);
+  // The backend exposes conversation details under /conversations/{id}
+  // (not /chat/{id}), adjust to avoid 404s.
+  const { data } = await apiClient.get<Conversation>(`/conversations/${id}`);
   return data;
 };

@@ -16,8 +16,8 @@ export function Sidebar() {
   return (
     <aside className="w-[260px] h-full flex flex-col bg-ash border-r border-zinc shrink-0 transition-all duration-300">
       <div className="p-4 flex items-center justify-between">
-        <div className="font-logo text-3xl font-normal text-crimson mb-2">
-          Kinetic<span className="text-white">AI</span>
+        <div className="mt-2 w-full whitespace-nowrap overflow-hidden text-[clamp(1.75rem,2.35vw,2.65rem)] font-display font-extrabold text-chalk dark:text-white leading-[0.9]">
+          Kinetic<span className="text-crimson">AI</span>
         </div>
       </div>
 

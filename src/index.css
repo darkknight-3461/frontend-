@@ -88,11 +88,32 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: "DM Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    scrollbar-width: thin;
+    scrollbar-color: var(--smoke) var(--ash);
   }
 
   code,
   pre {
     font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--ash);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--smoke);
+    border-radius: 9999px;
+    border: 2px solid var(--ash);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--cloud);
   }
 }
 
