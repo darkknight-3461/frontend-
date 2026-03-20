@@ -4,9 +4,12 @@
 export interface User {
   id: string;
   username: string;
+  email?: string;
   full_name: string;
   role: string;
   mcp_agent_ids: string[];
+  project_ids: string[];
+  onboarding_status: 'incomplete' | 'pending_approval' | 'complete';
 }
 
 export interface AuthTokens {
@@ -20,6 +23,12 @@ export interface LoginResponse extends AuthTokens {
 }
 
 // ── Agents ────────────────────────────────────────────────────────────────────
+export interface OnboardingSchemaField {
+  name: string;
+  type: 'text_input' | 'password' | 'select';
+  options?: string[];
+}
+
 export interface MCPAgent {
   id: string;
   name: string;
@@ -27,6 +36,13 @@ export interface MCPAgent {
   icon: string;
   color: string;
   category: string;
+  onboarding_schema: OnboardingSchemaField[];
+}
+
+export interface Project {
+  project_id: string;
+  name: string;
+  mcp_agent_ids: string[];
 }
 
 export interface MCPTool {

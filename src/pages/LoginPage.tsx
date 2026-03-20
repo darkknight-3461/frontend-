@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuthStore } from "../stores/authStore";
+import { login as apiLogin } from "../api/auth";
 
 export function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const login = useAuthStore((s: any) => s.login);
+  const loginStore = useAuthStore((s) => s.login);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -15,34 +16,31 @@ export function LoginPage() {
     setLoading(true);
     setError("");
 
-    // Simulate API login right now assuming backend not fully active for auth yet
-    setTimeout(() => {
-      login(
-        {
-          id: "u123",
-          username: username,
-          full_name: "Demo User",
-          role: "admin",
-          mcp_agent_ids: ["dq", "sme"],
-        },
-        {
-          access_token: "dummy_access",
-          refresh_token: "dummy_refresh",
-          token_type: "bearer",
-        }
-      );
-      navigate("/");
-    }, 1000);
+    try {
+      const data = await apiLogin(username, password);
+      loginStore(data.user, { access_token: data.access_token, refresh_token: data.refresh_token, token_type: data.token_type });
+
+      const status = data.user.onboarding_status;
+      if (status === "incomplete") {
+        navigate("/onboarding");
+      } else if (status === "pending_approval") {
+        navigate("/pending-approval");
+      } else {
+        navigate("/");
+      }
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || "Login failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="flex h-screen w-full bg-jet text-chalk overflow-hidden">
       {/* Left panel - 60% with red mesh */}
       <div className="hidden lg:flex w-[60%] relative items-center justify-center overflow-hidden bg-black">
-        {/* Animated gradient mesh approximation */}
         <div className="absolute inset-0 z-0 bg-gradient-to-br from-crimson/20 via-jet to-jet animate-pulse" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-crimson/30 rounded-full blur-[120px]" />
-        
         <div className="relative z-10 text-center max-w-lg p-8">
           <h1 className="text-5xl font-display font-extrabold text-white mb-6 leading-tight">
             Superpower your<br />work with AI
@@ -66,11 +64,11 @@ export function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-cloud mb-1.5" htmlFor="username">
+                <label className="block text-sm font-medium text-cloud mb-1.5" htmlFor="login-username">
                   Username
                 </label>
                 <input
-                  id="username"
+                  id="login-username"
                   type="text"
                   className="w-full bg-slate border border-zinc rounded-lg px-4 py-3 text-chalk focus:outline-none focus:border-crimson focus:ring-1 focus:ring-crimson transition-colors"
                   value={username}
@@ -81,11 +79,11 @@ export function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-cloud mb-1.5" htmlFor="password">
+                <label className="block text-sm font-medium text-cloud mb-1.5" htmlFor="login-password">
                   Password
                 </label>
                 <input
-                  id="password"
+                  id="login-password"
                   type="password"
                   className="w-full bg-slate border border-zinc rounded-lg px-4 py-3 text-chalk focus:outline-none focus:border-crimson focus:ring-1 focus:ring-crimson transition-colors"
                   value={password}
@@ -97,7 +95,7 @@ export function LoginPage() {
             </div>
 
             {error && (
-              <p className="text-sm border-l-2 border-error text-error pl-3 py-1 bg-error/10 animate-shake rounded-r-md">
+              <p className="text-sm border-l-2 border-error text-error pl-3 py-1 bg-error/10 rounded-r-md">
                 {error}
               </p>
             )}
@@ -113,6 +111,13 @@ export function LoginPage() {
                 "Sign In"
               )}
             </button>
+
+            <p className="text-center text-sm text-cloud">
+              Don't have an account?{" "}
+              <Link to="/signup" className="text-crimson hover:underline font-medium">
+                Sign up
+              </Link>
+            </p>
 
             <div className="pt-8 mt-8 border-t border-zinc text-center">
               <p className="text-xs text-mist font-mono">HSBC INTERNAL ONLY</p>

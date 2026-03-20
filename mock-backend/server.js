@@ -10,50 +10,83 @@ app.use(express.json());
 
 // --- Mock Data ---
 
-const MOCK_USER = {
+// In-memory user store: tracks onboarding statuses per user
+const mockUsers = new Map();
+
+const MOCK_AGENTS_IDS = ["60affdbbab755e0c14458d87", "60b155ddab755e0c1455df4a", "69b189afab755e0c140383cf"];
+
+const MOCK_USER_BASE = {
   id: "u123",
   username: "demo_user",
+  email: "demo@kineticai.com",
   full_name: "Demo User",
   role: "admin",
-  mcp_agent_ids: ["dq", "sme", "ops", "risk"],
+  mcp_agent_ids: MOCK_AGENTS_IDS,
+  project_ids: ["proj_alpha", "proj_beta"],
+  onboarding_status: "complete",
 };
+
+// Seed the default demo user
+mockUsers.set("demo_user", { ...MOCK_USER_BASE });
 
 const MOCK_AGENTS = [
   {
-    id: "dq",
-    name: "DQ",
-    short_description: "Data quality checks: nulls, constraints, and governance controls",
-    description: "Data quality checks: nulls, constraints, and governance controls",
-    icon: "database",
-    color: "#2563EB",
+    id: "60affdbbab755e0c14458d87",
+    name: "DB",
+    short_description: "Generic Database Agent that can perform any task related to databases. Database is mongo db",
+    description: "Generic Database Agent that can perform any task related to databases. Database is mongo db",
+    icon: "cpu",
+    color: "#CB102E",
     category: "data",
+    onboarding_schema: [
+      { name: "Database Management System", type: "select", options: ["MySQL", "PostgreSQL", "MongoDB", "SQLite", "MariaDB", "Oracle", "SQL Server", "CockroachDB"] },
+      { name: "Database Name", type: "text_input" },
+      { name: "Database Host", type: "text_input" },
+      { name: "Database Username", type: "text_input" },
+      { name: "Database Password", type: "password" },
+      { name: "Database Port", type: "text_input" },
+    ],
   },
   {
-    id: "sme",
-    name: "SME",
-    short_description: "Subject matter expert: interprets domain rules and meaning",
-    description: "Subject matter expert: interprets domain rules and meaning",
-    icon: "book-open",
-    color: "#10B981",
-    category: "domain",
-  },
-  {
-    id: "ops",
+    id: "60b155ddab755e0c1455df4a",
     name: "OPS",
-    short_description: "Operations & execution support: run plans safely and reliably",
-    description: "Operations & execution support: run plans safely and reliably",
-    icon: "server",
-    color: "#F59E0B",
-    category: "infrastructure",
+    short_description: "Generic Service Management agent that can resolve any production incidents",
+    description: "Generic Service Management agent that can resolve any production incidents",
+    icon: "cpu",
+    color: "#CB102E",
+    category: "data",
+    onboarding_schema: [
+      { name: "Username", type: "text_input" },
+      { name: "Password", type: "password" },
+    ],
   },
   {
-    id: "risk",
-    name: "RISK",
-    short_description: "Risk & compliance guardrails: policies, safety, and auditability",
-    description: "Risk & compliance guardrails: policies, safety, and auditability",
-    icon: "shield-alert",
-    color: "#EF4444",
-    category: "compliance",
+    id: "69b189afab755e0c140383cf",
+    name: "SME",
+    short_description: "The Project SME Agent will act as a trusted, authoritative, and always-available Project Subject Matter Expert, enabling engineers, analysts, QA, and support teams to understand how the system works, why it was designed that way, and where to look—without depending on a small set of human SMEs.",
+    description: "The Project SME Agent will act as a trusted, authoritative, and always-available Project Subject Matter Expert.",
+    icon: "cpu",
+    color: "#CB102E",
+    category: "data",
+    onboarding_schema: [],
+  },
+];
+
+const MOCK_PROJECTS = [
+  {
+    project_id: "proj_alpha",
+    name: "Alpha Project",
+    mcp_agent_ids: ["60affdbbab755e0c14458d87", "69b189afab755e0c140383cf"],
+  },
+  {
+    project_id: "proj_beta",
+    name: "Beta Project",
+    mcp_agent_ids: ["60b155ddab755e0c1455df4a"],
+  },
+  {
+    project_id: "proj_gamma",
+    name: "Gamma Project",
+    mcp_agent_ids: ["60affdbbab755e0c14458d87", "60b155ddab755e0c1455df4a", "69b189afab755e0c140383cf"],
   },
 ];
 
@@ -88,13 +121,77 @@ const taskSelections = new Map();
 
 // Auth
 app.post('/auth/login', (req, res) => {
-  // Accept anything
+  const { username } = req.body || {};
+  // Return existing user or the seeded demo user, always with complete status (mock)
+  const existingUser = mockUsers.get(username) || { ...MOCK_USER_BASE };
+  const user = { ...existingUser, username: username || existingUser.username, onboarding_status: 'complete' };
   res.json({
     access_token: "mock_access_token_" + uuidv4(),
     refresh_token: "mock_refresh_token_" + uuidv4(),
     token_type: "bearer",
-    user: MOCK_USER
+    user,
   });
+});
+
+app.post('/registration', (req, res) => {
+  const { email, username, password } = req.body || {};
+  if (!username) return res.status(400).json({ error: 'username is required' });
+
+  const newUser = {
+    id: "u_" + uuidv4(),
+    username,
+    email: email || '',
+    full_name: username,
+    role: "user",
+    mcp_agent_ids: [],
+    project_ids: [],
+    onboarding_status: 'incomplete',
+  };
+  mockUsers.set(username, newUser);
+
+  res.json({
+    access_token: "mock_access_token_" + uuidv4(),
+    refresh_token: "mock_refresh_token_" + uuidv4(),
+    token_type: "bearer",
+    user: newUser,
+  });
+});
+
+// Submit onboarding (creates/joins project) — 5-second mock admin approval timer
+app.post('/auth/submit-onboarding', (req, res) => {
+  const { username, project_id } = req.body || {};
+  const user = mockUsers.get(username);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+
+  user.onboarding_status = 'pending_approval';
+  if (project_id) user.project_ids = [project_id];
+  mockUsers.set(username, user);
+
+  console.log(`[Mock] ${username} submitted onboarding. Starting 5s approval timer...`);
+
+  // Simulate admin approval after 5 seconds
+  setTimeout(() => {
+    const u = mockUsers.get(username);
+    if (u) {
+      u.onboarding_status = 'complete';
+      u.mcp_agent_ids = MOCK_AGENTS_IDS;
+      mockUsers.set(username, u);
+      console.log(`[Mock] ${username} approved! onboarding_status -> complete`);
+    }
+  }, 5000);
+
+  res.json({ ...user });
+});
+
+// Poll current user status (used by PendingApprovalPage polling)
+app.get('/auth/me', (req, res) => {
+  // Extract username from Bearer token (mock: token contains username via basic lookup)
+  // For simplicity, accept ?username= query param
+  const { username } = req.query;
+  if (!username) return res.status(400).json({ error: 'username query param required' });
+  const user = mockUsers.get(username);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  res.json(user);
 });
 
 app.post('/auth/refresh', (req, res) => {
@@ -107,7 +204,12 @@ app.post('/auth/refresh', (req, res) => {
 
 // Agents
 app.get('/agents', (req, res) => {
-  setTimeout(() => res.json(MOCK_AGENTS), 500); // Simulate network delay
+  setTimeout(() => res.json(MOCK_AGENTS), 500);
+});
+
+// Projects
+app.get('/projects/all', (req, res) => {
+  setTimeout(() => res.json(MOCK_PROJECTS), 300);
 });
 
 // Conversations
